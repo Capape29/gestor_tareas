@@ -1,0 +1,24 @@
+# Entorno virtual, cachés y cobertura (Python / FastAPI / uv)
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.coverage
+
+# Secretos: solo se versiona .env.example (con valores ficticios)
+.env
+.env.*
+!.env.example
+
+# Bases de datos y datos locales
+*.db
+*.sqlite3
+data/
+
+# Sistema operativo
+.DS_Store
+Thumbs.db
+
+# Claude Code: settings.json se versiona (configuración del equipo); el local es personal
+.claude/settings.local.json

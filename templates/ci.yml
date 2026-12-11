@@ -1,0 +1,84 @@
+# Plantilla de Integración Continua (CI) para proyectos Python con uv + pytest.
+#
+# Cómo usarla en un proyecto nuevo (desde el primer commit):
+#   1. Cópiala a .github/workflows/ci.yml del proyecto.
+#   2. Antes del primer push: `uv add --dev pytest httpx2` y commitea al menos un test.
+#      Sin pytest el paso falla al arrancar; sin tests, pytest sale con código 5.
+#   3. Haz push y abre el primer PR: el job "Tests" tiene que salir en verde.
+#   4. En GitHub, crea el Branch Ruleset que protege main y exige el check "Tests"
+#      (pasos en docs/PLAN-INSTALACION-EQUIPO.md, fase 3.1, del repo de plantillas).
+#
+# No cambies el nombre del job ("Tests"): el ruleset exige el check por ese nombre.
+# Guía: docs/GUIA-STACK.md (sección 6) del repo de plantillas.
+
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+# Solo lectura del código: el workflow no necesita escribir en el repo.
+permissions:
+  contents: read
+
+# Un push nuevo a la misma rama cancela la ejecución anterior.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tests:
+    name: Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    # ── PostgreSQL ──────────────────────────────────────────────────────────────
+    # Si el proyecto usa PostgreSQL (plantilla postgres/compose.yaml) en lugar de
+    # SQLite, quita el "# " de este bloque "services:" (las líneas quedan alineadas
+    # con "runs-on:") y del bloque "env:" del paso "Ejecutar los tests".
+    # Las credenciales son de prueba: el contenedor solo existe durante el job.
+    # Nunca pongas aquí datos reales; los secretos van en Settings → Secrets.
+    #
+    # services:
+    #   db:
+    #     image: postgres:17
+    #     env:
+    #       POSTGRES_DB: app_test
+    #       POSTGRES_USER: app
+    #       POSTGRES_PASSWORD: app_ci_password
+    #     ports:
+    #       - 5432:5432
+    #     options: >-
+    #       --health-cmd "pg_isready -U app -d app_test"
+    #       --health-interval 5s
+    #       --health-timeout 3s
+    #       --health-retries 10
+
+    steps:
+      - name: Descargar el código
+        uses: actions/checkout@v4
+
+      - name: Instalar uv (con caché)
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+          cache-dependency-glob: uv.lock
+
+      # uv lee .python-version y descarga esa versión de Python.
+      # --locked falla si uv.lock no está al día con pyproject.toml.
+      - name: Instalar dependencias
+        run: uv sync --locked
+
+      - name: Ejecutar los tests
+        run: uv run pytest
+        # Con PostgreSQL: descomenta y adapta los nombres de variable a los que
+        # lea tu app (los mismos de .env.example).
+        # env:
+        #   DB_HOST: localhost
+        #   DB_PORT: 5432
+        #   DB_NAME: app_test
+        #   DB_USER: app
+        #   DB_PASSWORD: app_ci_password
+        #   DATABASE_URL: postgresql://app:app_ci_password@localhost:5432/app_test
