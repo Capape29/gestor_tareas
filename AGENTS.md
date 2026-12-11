@@ -1,44 +1,12 @@
-<!--
-PLANTILLA DE LA EMPRESA para el AGENTS.md / CLAUDE.md de cada repositorio.
-
-Cómo usarla en un repo nuevo (o en uno que aún no la tenga):
-  1. Copia este archivo a la raíz del repo como AGENTS.md.
-  2. Crea un CLAUDE.md de una sola línea que lo importe (Claude Code lee CLAUDE.md, no AGENTS.md):
-         @AGENTS.md
-     Así hay una única fuente de verdad: Codex, OpenCode y GitHub Copilot leen AGENTS.md
-     directamente, y Claude Code lo lee a través de CLAUDE.md. No crees archivos de reglas
-     por agente (.github/copilot-instructions.md, GEMINI.md...): se desincronizan.
-     Ver docs/OTROS-AGENTES.md del repo de plantillas.
-  3. Reemplaza los placeholders: <NOMBRE_PROYECTO>, <STACK>, <COMANDO_TEST> y el resto de
-     textos entre <ángulos>.
-  4. Borra las secciones o líneas que no apliquen (p. ej. la de frontend si es un monolito).
-  5. Si el equipo usa Claude Code, copia .claude/settings.json del repo de plantillas al repo
-     (Modo Advisor y bloqueo de .env; ver docs/INSTALACION-CLAUDE-CODE.md).
-  6. Crea docs/REQUERIMIENTOS.md a partir de docs/REQUERIMIENTOS-EJEMPLO.md del repo de
-     plantillas. En un repo existente, inventaría primero lo ya implementado como [x].
-  7. Copia templates/ci.yml del repo de plantillas a .github/workflows/ci.yml (CI con uv +
-     pytest; si usas PostgreSQL, descomenta su bloque). Antes del primer push, ejecuta
-     `uv add --dev pytest httpx2` y commitea al menos un test: sin pytest o sin tests, el
-     check sale en rojo. Tras el primer PR con el check "Tests"
-     en verde, protege main con el Branch Ruleset de docs/PLAN-INSTALACION-EQUIPO.md (fase 3.1).
-  8. Borra este comentario.
-
-Cuidado: en un repo que ya tiene AGENTS.md, NO ejecutes /init de Codex ni de otro agente
-sin revisar el diff: puede reescribir este archivo y borrar las reglas obligatorias.
-
-Mantenlo corto: el agente lo lee en cada sesión. Actualízalo en el mismo PR que cambie
-comandos, estructura, variables de entorno o reglas de negocio.
--->
-
-# AGENTS.md · <NOMBRE_PROYECTO>
+# AGENTS.md · Gestor de tareas
 
 Guía para los agentes de IA (Claude Code, Codex, OpenCode, GitHub Copilot u otros) que trabajan en este repositorio.
 
 ## Proyecto
 
-- **Qué es:** <Una o dos frases: qué hace, para quién.>
-- **Stack:** <STACK> <!-- Ej.: Python 3.13 + uv, FastAPI, PostgreSQL en Docker, frontend estático. -->
-- **Idioma:** textos para usuarios y nombres en el código en <español/inglés>. Mantén el que ya existe.
+- **Qué es:** Aplicación web para crear, consultar, actualizar y eliminar tareas de proyectos.
+- **Stack:** Python 3.13 + uv, FastAPI, pytest, HTML, CSS, JavaScript.
+- **Idioma:** Español para los textos de usuario e inglés para los nombres en el código.
 
 ## Reglas obligatorias
 
@@ -57,10 +25,10 @@ Estas reglas no son sugerencias. Si una tarea parece exigir romper alguna, deten
 
 ### Estructura de carpetas
 
-- **El código de la app vive en `<app/>`.** Los tests viven en `<tests/>`.
-- **No crees carpetas de primer nivel nuevas** (`src/`, `lib/`, `utils/`…) sin que te lo pidan. Si algo no encaja en la estructura, pregunta.
-- **<Monolito: el frontend es estático en `static/`, sin paso de build.>**
-  **<Separado: el frontend vive en `frontend/` y se gestiona con `npm`.>**
+- **El código de la app vive en `app/`.** Los tests viven en `tests/`.
+- **No crees carpetas de primer nivel nuevas** (`src/`, `lib/`, `utils/`…) sin autorización.
+- **Monolito:** el frontend es estático en `static/`, sin paso de build.
+- La documentación vive en `docs/`.
 
 ### Secretos y `.env`
 
@@ -91,14 +59,14 @@ Formato:
 
 ### Tests antes de cada commit
 
-- **Ejecuta `<COMANDO_TEST>` antes de cada commit.** Si falla, **no hagas commit**: arregla el código o informa del fallo con su salida.
-- **Todo cambio de comportamiento trae tests** del caso feliz y del caso de error principal.
-- **Los tests nunca usan la BD ni los servicios reales.** <Indica dónde está su configuración, p. ej. `tests/conftest.py`.>
-- **No borres, saltes (`skip`) ni debilites tests** para que la suite pase.
+- **Ejecuta `uv run pytest` antes de cada commit.** Si falla, no hagas commit.
+- Todo cambio de comportamiento trae tests del caso feliz y del caso de error principal.
+- Los tests utilizan datos ficticios y aislados. Su configuración estará en `tests/conftest.py`.
+- No borres, saltes ni debilites tests para que la suite pase.
 
 ### Integración continua
 
-- **`.github/workflows/ci.yml` ejecuta `uv sync --locked` y `<COMANDO_TEST>` en cada PR hacia `main`.** El job se llama `Tests` y el ruleset de `main` lo exige: un PR con `Tests` en rojo no se fusiona.
+- **`.github/workflows/ci.yml` ejecuta `uv sync --locked` y `uv run pytest` en cada PR hacia `main`.** El job se llama `Tests` y el ruleset de `main` lo exige: un PR con `Tests` en rojo no se fusiona.
 - **No renombres el job `Tests` ni debilites el workflow** (quitar `--locked`, saltar pasos, borrarlo) para que pase. Si falla, arregla el código o el `uv.lock`, o informa del fallo con su log (`gh pr checks <n>`, `gh run view <id> --log-failed`).
 - **Si el cambio añade una variable de entorno que los tests necesitan,** añádela al `env:` del workflow con un valor de prueba, nunca uno real.
 
@@ -112,12 +80,16 @@ Formato:
 - **Antes de commitear,** revisa `git status --short` y `git diff --staged` para confirmar que no se cuela `.env`, ninguna BD ni archivos ajenos a la tarea.
 - **Si cambias un código de respuesta, una dependencia o algo que no se pidió,** dilo explícitamente en tu respuesta.
 
-### Modelos (Claude Code · Modo Advisor)
+### Flujo de trabajo con Codex
 
-<!-- Solo aplica a Claude Code con el .claude/settings.json del repo de plantillas. Los demás agentes lo ignoran. -->
-
-- **Ejecutas con Sonnet y Opus es tu asesor.** Los subagentes corren en Haiku.
-- **Consulta al asesor (`consult the advisor`) antes de** decisiones de arquitectura, migraciones o cambios de esquema de la base de datos, y cambios complejos que toquen varios archivos. Si el asesor no está disponible, detente y pregunta antes de seguir.
+- **Lee AGENTS.md y docs/REQUERIMIENTOS.md** antes de comenzar una tarea.
+- **Propón un plan** antes de implementar funcionalidades complejas.
+- **Espera la aprobación humana** de los requerimientos nuevos o ambiguos.
+- **Consulta al usuario antes de** tomar decisiones de arquitectura, realizar migraciones o modificar el esquema de la base de datos.
+- **Implementa únicamente el requerimiento asignado.**
+- **Ejecuta las pruebas** con `uv run pytest` y reporta sus resultados.
+- **Informa los archivos modificados**, las decisiones técnicas y los problemas encontrados.
+- **No hagas commit, push ni PR sin autorización. Nunca fusiones un PR.**
 
 ### Autoría (cero auto-atribución)
 
@@ -128,29 +100,29 @@ Formato:
 
 ## Comandos
 
-```sh
-<comando para instalar dependencias>       # ej.: uv sync
-<comando para levantar la app>             # ej.: uv run uvicorn app.main:app --reload --env-file .env
-<COMANDO_TEST>                             # toda la suite, ej.: uv run pytest
-<comando para un solo test>                # ej.: uv run pytest tests/test_x.py::test_y
-<docker compose up -d>                     # si aplica (plantilla en postgres/ del repo de plantillas)
-<comando de lint/format, si existe>
-```
+- Instalar dependencias: `uv sync`
+- Levantar la aplicación: `uv run uvicorn app.main:app --reload`
+- Ejecutar todas las pruebas: `uv run pytest`
+- Ejecutar pruebas detalladas: `uv run pytest -v`
+- Ejecutar un archivo de pruebas: `uv run pytest tests/test_health.py`
+
 
 ## Variables de entorno
 
-Copia `.env.example` a `.env` (en cada worktree nuevo también: nacen sin `.env`).
+La primera versión no requiere variables de entorno.
 
-| Variable | Para qué | Si no está definida |
-|---|---|---|
-| `<NOMBRE>` | <descripción> | <comportamiento por defecto> |
+Si posteriormente se incorporan, deberán documentarse en .env.example con valores ficticios.
+
+Nunca leer, mostrar ni versionar el archivo .env.
+
 
 ## Arquitectura
 
-<Solo lo que no se ve leyendo un archivo: flujo de datos entre módulos, invariantes, decisiones no obvias. Ejemplos de lo que vale la pena anotar:>
-
-- <Cómo arranca la app (creación de tablas, seeds, migraciones o la falta de ellas).>
-- <Dónde viven las reglas de negocio críticas (precios calculados en el servidor, permisos).>
-- <Convenciones de datos (p. ej. dinero en enteros, fechas en UTC).>
-- <Cosas acopladas a un motor o proveedor concreto (funciones SQL propias, APIs externas).>
-- <Cómo se comunica el frontend con la API.>
+- Aplicación monolítica basada en FastAPI.
+- El backend expone una API REST para gestionar tareas.
+- El frontend utiliza HTML, CSS y JavaScript.
+- El frontend se comunica con la API mediante HTTP.
+- Los datos se almacenan inicialmente en memoria.
+- Las tareas tienen identificador, título, descripción, prioridad y estado.
+- Las validaciones y reglas de negocio se ejecutan en el backend.
+- Las pruebas automatizadas utilizan datos aislados.
