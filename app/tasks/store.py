@@ -24,3 +24,7 @@ class TaskStore:
             )
             self._tasks[task_id] = task
             return task
+
+    def list_all(self) -> list[Task]:
+        with self._lock:
+            return list(self._tasks.values())

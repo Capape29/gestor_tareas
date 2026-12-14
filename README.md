@@ -1,8 +1,8 @@
 # Gestor de tareas
 
-La API permite crear tareas con `POST /api/tasks` y comprobar la disponibilidad
-con `GET /health`. El listado, la actualización, la eliminación y la interfaz
-web siguen pendientes.
+La API permite crear tareas con `POST /api/tasks`, listarlas con `GET /api/tasks`
+y comprobar la disponibilidad con `GET /health`. La actualización, la eliminación
+y la interfaz web siguen pendientes.
 
 ## Tecnologías
 
@@ -48,6 +48,12 @@ valor `pendiente`. Los datos inválidos y los campos adicionales, incluidos
 `id` y `status`, devuelven 422 sin alterar las tareas guardadas.
 Cada proceso guarda sus tareas en memoria y las pierde al reiniciarse.
 
+## Listar tareas
+
+En `/docs`, ejecuta `GET /api/tasks`. La respuesta HTTP 200 contiene una lista
+JSON con todas las tareas del proceso, cada una con `id`, `title`, `description`,
+`priority` y `status`. Si no hay tareas, devuelve `[]`.
+
 ## Pruebas
 
 Ejecuta la suite desde la raíz del repositorio. Las pruebas usan un cliente
@@ -75,6 +81,7 @@ $files = @(
     'app/tasks/__init__.py', 'app/tasks/models.py',
     'app/tasks/store.py', 'app/tasks/dependencies.py',
     'app/tasks/router.py', 'app/tasks/create.py',
+    'app/tasks/list_tasks.py', 'tests/test_list_tasks.py',
     'tests/conftest.py', 'tests/test_health.py', 'tests/test_create_tasks.py'
 )
 $mounts = foreach ($file in $files) {
