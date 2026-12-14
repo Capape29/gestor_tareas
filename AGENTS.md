@@ -126,3 +126,24 @@ Nunca leer, mostrar ni versionar el archivo .env.
 - Las tareas tienen identificador, título, descripción, prioridad y estado.
 - Las validaciones y reglas de negocio se ejecutan en el backend.
 - Las pruebas automatizadas utilizan datos aislados.
+
+## Interfaces compartidas de tareas
+
+- `app/main.py` crea un `TaskStore` por aplicación en `app.state.task_store` y registra el router de tareas una vez. Cada proceso tiene su propia memoria.
+- `app/tasks/__init__.py` identifica el paquete. `app/tasks/models.py` define `TaskCreate` (title, description, priority) y `Task` (añade id UUID y status). Reutiliza `TaskPriority` y `TaskStatus`. Como `Task` es inmutable, RF-3 podrá sustituir la instancia por una copia con el estado ya validado.
+- `app/tasks/store.py` encapsula el diccionario por UUID. La interfaz actual es `TaskStore.create(data: TaskCreate) -> Task`. Protege las operaciones con `self._lock`, incluida la comprobación de existencia junto con cualquier cambio. Usa métodos públicos desde las rutas.
+- `app/tasks/dependencies.py` ofrece `get_task_store(request: Request) -> TaskStore`. Inyecta el almacén con `Depends(get_task_store)` para compartir datos entre solicitudes.
+- `app/tasks/create.py` expone `router` para POST. `app/tasks/router.py` agrupa las rutas con `router.include_router(create.router, prefix=TASKS_PREFIX)`. Sigue ese patrón en los módulos nuevos. El prefijo es `/api/tasks`, con ruta relativa vacía para la colección y `/{id}` para una tarea.
+- `tests/conftest.py` proporciona `task_store` y `client` por prueba. El cliente usa ese almacén mediante una sustitución que pytest revierte al finalizar. Prepara datos con `task_store.create(TaskCreate(...))` o con POST en el mismo cliente.
+
+### Coordinación de RF-2, RF-3 y RF-4
+
+Se proponen módulos separados en `app/tasks/` y pruebas propias en `tests/`.
+
+| RF | Módulo propuesto | Pruebas propuestas |
+| --- | --- | --- |
+| RF-2 | `list_tasks.py` | `test_list_tasks.py` |
+| RF-3 | `update_status.py` | `test_update_status.py` |
+| RF-4 | `delete.py` | `test_delete_tasks.py` |
+
+Los conflictos más probables están en `app/tasks/router.py` (importaciones y registro), `app/tasks/store.py` (métodos), `README.md` (lista Docker) y `docs/REQUERIMIENTOS.md` (estado de cada RF). Coordina las firmas antes de trabajar en paralelo. Al integrar, conserva los registros, métodos y montajes de las otras ramas y verifica la suite completa. Coordina también cualquier cambio en los contratos de `models.py`, `dependencies.py` o `tests/conftest.py`.

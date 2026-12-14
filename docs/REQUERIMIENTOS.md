@@ -19,15 +19,22 @@ gestionar tareas de proyectos.
   - CA4: Una prueba automatizada verifica la respuesta correcta.
   - CA5: Una prueba automatizada verifica el método no permitido.
 
-## Pendientes
-
-- [ ] **RF-1 · Crear tareas**
+- [x] **RF-1 · Crear tareas**
   - CA1: POST /api/tasks con datos válidos devuelve 201.
   - CA2: Cada tarea tiene un identificador único.
   - CA3: El título es obligatorio.
   - CA4: La prioridad puede ser baja, media o alta.
   - CA5: Los datos inválidos devuelven 422.
   - CA6: El estado inicial es pendiente.
+  - CA7: La descripción es opcional y su valor predeterminado es una cadena vacía.
+  - CA8: Si se omite la prioridad, se asigna media.
+  - CA9: El título se guarda sin espacios exteriores y no puede quedar vacío.
+  - CA10: El identificador es un UUID v4 generado por el servidor.
+  - CA11: La petición solo admite title, description y priority. Cualquier otro campo devuelve 422.
+  - CA12: La respuesta 201 contiene la tarea completa con id, title, description, priority y status.
+  - CA13: Una petición válida almacena la tarea en memoria. Una petición inválida no modifica los datos almacenados.
+
+## Pendientes
 
 - [ ] **RF-2 · Listar tareas**
   - CA1: GET /api/tasks devuelve 200.
