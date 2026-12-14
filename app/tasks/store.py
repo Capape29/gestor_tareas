@@ -24,3 +24,13 @@ class TaskStore:
             )
             self._tasks[task_id] = task
             return task
+
+    def update_status(self, task_id: UUID, status: TaskStatus) -> Task | None:
+        with self._lock:
+            task = self._tasks.get(task_id)
+            if task is None:
+                return None
+
+            updated = task.model_copy(update={"status": status})
+            self._tasks[task_id] = updated
+            return updated
