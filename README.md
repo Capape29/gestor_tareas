@@ -49,6 +49,18 @@ valor `pendiente`. Los datos inválidos y los campos adicionales, incluidos
 `id` y `status`, devuelven 422 sin alterar las tareas guardadas.
 Cada proceso guarda sus tareas en memoria y las pierde al reiniciarse.
 
+### Errores del cuerpo en POST y PATCH
+
+Si los datos incumplen el modelo, la API devuelve 422 sin modificar las tareas.
+Cuando el valor inválido es demasiado profundo o no se puede serializar, la
+respuesta 422 conserva el tipo de error (`type`), su ubicación (`loc`) y el
+mensaje (`msg`) sin repetir el valor recibido.
+
+Con `Content-Type: application/json`, un JSON incompleto como `{` devuelve
+422 con el error `json_invalid`. Si el servidor no puede decodificar el cuerpo,
+por ejemplo porque contiene un único byte `0xFF`, devuelve 400. En ambos
+casos las tareas permanecen intactas.
+
 ## Listar tareas
 
 En `/docs`, ejecuta `GET /api/tasks`. La respuesta HTTP 200 contiene una lista
@@ -66,7 +78,7 @@ la tarea y envía únicamente el campo obligatorio `status`.
 
 Puedes elegir `pendiente`, `en progreso` o `completada` desde cualquier estado,
 incluso repetir el actual. La respuesta 200 contiene la tarea completa.
-Un UUID inexistente devuelve 404. Un UUID mal formado o un cuerpo inválido
+Un UUID inexistente devuelve 404. Un UUID mal formado o un cuerpo que incumple el modelo
 devuelve 422 sin modificar las tareas.
 
 ## Eliminar una tarea
@@ -103,7 +115,7 @@ $files = @(
     'app/__init__.py', 'app/main.py',
     'app/tasks/__init__.py', 'app/tasks/models.py',
     'app/tasks/store.py', 'app/tasks/dependencies.py',
-    'app/tasks/router.py', 'app/tasks/create.py',
+    'app/tasks/router.py', 'app/tasks/create.py', 'app/tasks/validation.py',
     'app/tasks/list_tasks.py', 'app/tasks/update_status.py', 'app/tasks/delete.py',
     'tests/conftest.py', 'tests/test_health.py', 'tests/test_create_tasks.py',
     'tests/test_list_tasks.py', 'tests/test_update_status.py', 'tests/test_delete_tasks.py'

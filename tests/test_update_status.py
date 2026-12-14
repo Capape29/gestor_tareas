@@ -87,6 +87,24 @@ def test_deep_validation_error(integration_client, task_store, field):
     assert response.json()["detail"][0]["loc"] == ["body", field]
 
 
+@pytest.mark.parametrize("payload, code", [(b"\xff", 400), (b"{", 422)])
+def test_body_processing_errors(integration_client, task_store, payload, code):
+    existing = task_store.create(TaskCreate(title="Existente"))
+    response = integration_client.patch(
+        f"{URL}/{existing.id}", content=payload, headers={"Content-Type": "application/json"}
+    )
+
+    assert response.status_code == code
+    assert response.headers["content-type"].startswith("application/json")
+    detail = response.json()["detail"]
+    if code == 422:
+        assert detail[0]["type"] == "json_invalid"
+        assert "input" in detail[0]
+    else:
+        assert isinstance(detail, str) and detail
+    assert task_store.list_all() == [existing]
+
+
 def test_real_store(integration_client, task_store):
     created = integration_client.post(URL, json={"title": "Informe", "priority": "alta"})
     assert created.status_code == 201
