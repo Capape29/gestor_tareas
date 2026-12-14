@@ -3,7 +3,10 @@
 La API permite crear tareas con `POST /api/tasks`, listarlas con `GET /api/tasks`,
 actualizar su estado con `PATCH /api/tasks/{id}` y eliminarlas con
 `DELETE /api/tasks/{id}`. Puedes comprobar la disponibilidad con `GET /health`.
-La interfaz web sigue pendiente.
+Abre [Gestor de tareas](http://127.0.0.1:8000/) con el servidor en marcha.
+La interfaz usa HTML, CSS y JavaScript nativo. Desde la página puedes crear
+tareas, cambiar su estado y confirmar su eliminación. Si se pierde la conexión
+durante una operación, actualiza el listado antes de decidir si debes repetirla.
 
 ## Tecnologías
 
@@ -111,6 +114,8 @@ repositorio.
 
 ```powershell
 $files = @(
+    'static/index.html', 'static/css/styles.css', 'static/js/api.js',
+    'static/js/app.js', 'tests/test_web.py',
     'pyproject.toml', 'uv.lock', '.python-version',
     'app/__init__.py', 'app/main.py',
     'app/tasks/__init__.py', 'app/tasks/models.py',
@@ -124,7 +129,7 @@ $mounts = foreach ($file in $files) {
     '--mount'
     "type=bind,source=$((Resolve-Path -LiteralPath $file).Path),target=/project/$file,readonly"
 }
-docker run --rm -w /project @mounts `
+docker run --rm --name gestor-tareas-rf5-tests -w /project @mounts `
     ghcr.io/astral-sh/uv:python3.13-bookworm-slim `
     sh -ec 'uv sync --locked && uv run pytest'
 ```
@@ -133,3 +138,12 @@ Docker monta los archivos indicados en modo de solo lectura. uv crea un
 entorno virtual independiente dentro del contenedor y Docker lo elimina
 junto con el contenedor al finalizar. Si añades módulos o pruebas, incluye
 sus rutas en `$files` para que la verificación los tenga en cuenta.
+
+Para verificar la interfaz en el navegador, reutiliza `$mounts` en la misma
+sesión de PowerShell y abre la página principal. Usa Ctrl+C para detenerla.
+
+```powershell
+docker run --rm -w /project @mounts -p 127.0.0.1:8000:8000 `
+    ghcr.io/astral-sh/uv:python3.13-bookworm-slim `
+    sh -ec 'uv sync --locked && uv run uvicorn app.main:app --host 0.0.0.0 --port 8000'
+```

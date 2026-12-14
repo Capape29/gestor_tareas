@@ -66,14 +66,35 @@ gestionar tareas de proyectos.
   atributos de A y C, incluido el estado actualizado de A. Al eliminar ambas,
   `GET /api/tasks` devuelve 200 y `[]`.
 
-## Pendientes
-
-- [ ] **RF-5 · Interfaz web**
+- [x] **RF-5 · Interfaz web**
   - CA1: La aplicación muestra las tareas registradas.
   - CA2: Permite crear tareas.
   - CA3: Permite actualizar el estado de las tareas.
   - CA4: Permite eliminar tareas.
   - CA5: Muestra mensajes cuando ocurre un error.
+  - CA6: GET / devuelve HTTP 200 con la interfaz HTML y sus recursos CSS y JavaScript están disponibles.
+  - CA7: Al abrir la interfaz se consulta GET /api/tasks mediante Fetch API y se muestran el título, descripción, prioridad y estado de cada tarea.
+  - CA8: Si la API devuelve una lista vacía, se muestra un mensaje indicando que todavía no hay tareas.
+  - CA9: El formulario permite introducir título, descripción opcional y prioridad, con prioridad media predeterminada.
+  - CA10: El formulario impide enviar títulos vacíos o compuestos exclusivamente por espacios y muestra un mensaje de validación.
+  - CA11: Una creación satisfactoria incorpora la tarea devuelta por la API y restablece el formulario sin recargar la página.
+  - CA12: Cada tarea permite seleccionar pendiente, en progreso o completada. Una actualización satisfactoria refleja el estado devuelto por la API.
+  - CA13: La eliminación requiere confirmación. Cancelarla conserva la tarea y confirmarla la retira después de recibir HTTP 204.
+  - CA14: Las operaciones muestran indicadores de carga y evitan solicitudes duplicadas mientras están en curso.
+  - CA15: Los errores de validación, recurso inexistente, servidor y conexión muestran mensajes comprensibles en español.
+    - Se distingue la desconexión del tiempo de espera agotado y se borra el éxito anterior al iniciar otra operación o validación.
+  - CA16: Una creación fallida conserva los datos del formulario y una actualización fallida recupera el último estado confirmado, salvo que la tarea ya no exista.
+    - Tras una creación incierta, actualizar el listado conserva el formulario y el aviso. Repetir los mismos datos requiere confirmación. Cancelar no envía POST y aceptar envía uno, sin reintentos automáticos.
+  - CA17: Los títulos y descripciones se representan como texto, sin interpretar HTML ni ejecutar contenido introducido por el usuario.
+  - CA18: La interfaz permite realizar todas las operaciones mediante teclado y presenta campos etiquetados y mensajes accesibles.
+    - Tras un PATCH 422 con textos largos a 320 y 375 px, el selector enfocado sigue visible, el error se anuncia y se puede continuar con Tab.
+  - CA19: La interfaz permite gestionar tareas desde una anchura de 320 px sin desplazamiento horizontal de la página.
+  - CA20: La interfaz utiliza exclusivamente los cuatro endpoints de tareas existentes mediante Fetch API desde el mismo origen.
+  - CA21: La incorporación de la interfaz conserva los contratos de RF-1, RF-2, RF-3, RF-4 y RF-6 y mantiene aprobadas las 78 pruebas existentes junto con las nuevas pruebas.
+
+## Pendientes
+
+Ninguno por el momento.
 
 ## Descartados
 
