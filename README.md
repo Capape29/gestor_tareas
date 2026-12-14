@@ -1,8 +1,8 @@
 # Gestor de tareas
 
-La API permite crear tareas con `POST /api/tasks`, listarlas con `GET /api/tasks`
-y comprobar la disponibilidad con `GET /health`. La actualización, la eliminación
-y la interfaz web siguen pendientes.
+La API permite crear tareas con `POST /api/tasks`, listarlas con `GET /api/tasks`,
+actualizar su estado con `PATCH /api/tasks/{id}` y comprobar la disponibilidad
+con `GET /health`. La eliminación y la interfaz web siguen pendientes.
 
 ## Tecnologías
 
@@ -54,6 +54,20 @@ En `/docs`, ejecuta `GET /api/tasks`. La respuesta HTTP 200 contiene una lista
 JSON con todas las tareas del proceso, cada una con `id`, `title`, `description`,
 `priority` y `status`. Si no hay tareas, devuelve `[]`.
 
+## Actualizar el estado de una tarea
+
+En `/docs`, abre `PATCH /api/tasks/{id}`, introduce el UUID devuelto al crear
+la tarea y envía únicamente el campo obligatorio `status`.
+
+```json
+{"status": "en progreso"}
+```
+
+Puedes elegir `pendiente`, `en progreso` o `completada` desde cualquier estado,
+incluso repetir el actual. La respuesta 200 contiene la tarea completa.
+Un UUID inexistente devuelve 404. Un UUID mal formado o un cuerpo inválido
+devuelve 422 sin modificar las tareas.
+
 ## Pruebas
 
 Ejecuta la suite desde la raíz del repositorio. Las pruebas usan un cliente
@@ -81,8 +95,9 @@ $files = @(
     'app/tasks/__init__.py', 'app/tasks/models.py',
     'app/tasks/store.py', 'app/tasks/dependencies.py',
     'app/tasks/router.py', 'app/tasks/create.py',
-    'app/tasks/list_tasks.py', 'tests/test_list_tasks.py',
-    'tests/conftest.py', 'tests/test_health.py', 'tests/test_create_tasks.py'
+    'app/tasks/list_tasks.py', 'app/tasks/update_status.py',
+    'tests/conftest.py', 'tests/test_health.py', 'tests/test_create_tasks.py',
+    'tests/test_list_tasks.py', 'tests/test_update_status.py'
 )
 $mounts = foreach ($file in $files) {
     '--mount'

@@ -39,13 +39,20 @@ gestionar tareas de proyectos.
   - CA2: Devuelve todas las tareas registradas.
   - CA3: Si no existen tareas, devuelve una lista vacía.
 
-## Pendientes
-
-- [ ] **RF-3 · Actualizar estado de una tarea**
+- [x] **RF-3 · Actualizar estado de una tarea**
   - CA1: PATCH /api/tasks/{id} permite cambiar el estado.
   - CA2: Estados válidos: pendiente, en progreso y completada.
   - CA3: Un identificador inexistente devuelve 404.
   - CA4: Un estado inválido devuelve 422.
+  - CA5: Una actualización válida devuelve HTTP 200 y la tarea completa actualizada.
+  - CA6: La petición admite exclusivamente el campo obligatorio `status`. Los campos adicionales, ausentes o nulos devuelven 422.
+  - CA7: Un identificador con formato UUID inválido devuelve 422.
+  - CA8: La actualización conserva `id`, `title`, `description` y `priority`.
+  - CA9: Cualquier transición entre estados permitidos es válida, incluida la repetición del estado actual.
+  - CA10: Una petición inválida no modifica ninguna tarea almacenada.
+  - CA11: Las entradas inválidas que puedan causar errores de serialización devuelven 422 con una respuesta JSON válida.
+
+## Pendientes
 
 - [ ] **RF-4 · Eliminar tareas**
   - CA1: DELETE /api/tasks/{id} devuelve 204.
