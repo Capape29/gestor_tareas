@@ -52,12 +52,21 @@ gestionar tareas de proyectos.
   - CA10: Una petición inválida no modifica ninguna tarea almacenada.
   - CA11: Las entradas inválidas que puedan causar errores de serialización devuelven 422 con una respuesta JSON válida.
 
-## Pendientes
-
-- [ ] **RF-4 · Eliminar tareas**
+- [x] **RF-4 · Eliminar tareas**
   - CA1: DELETE /api/tasks/{id} devuelve 204.
   - CA2: Un identificador inexistente devuelve 404.
   - CA3: La tarea eliminada desaparece del listado.
+  - CA4: Una eliminación satisfactoria devuelve un cuerpo vacío.
+  - CA5: Un identificador con formato UUID inválido devuelve 422.
+  - CA6: La eliminación conserva intactas las demás tareas.
+  - CA7: Una eliminación fallida no modifica las tareas almacenadas.
+
+  La prueba `test_deleted_task_disappears_from_list` de `tests/test_delete_tasks.py`
+  verifica CA3 con RF-2 y RF-3. Tras eliminar B, el listado conserva todos los
+  atributos de A y C, incluido el estado actualizado de A. Al eliminar ambas,
+  `GET /api/tasks` devuelve 200 y `[]`.
+
+## Pendientes
 
 - [ ] **RF-5 · Interfaz web**
   - CA1: La aplicación muestra las tareas registradas.

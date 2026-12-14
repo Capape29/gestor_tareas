@@ -1,8 +1,9 @@
 # Gestor de tareas
 
 La API permite crear tareas con `POST /api/tasks`, listarlas con `GET /api/tasks`,
-actualizar su estado con `PATCH /api/tasks/{id}` y comprobar la disponibilidad
-con `GET /health`. La eliminación y la interfaz web siguen pendientes.
+actualizar su estado con `PATCH /api/tasks/{id}` y eliminarlas con
+`DELETE /api/tasks/{id}`. Puedes comprobar la disponibilidad con `GET /health`.
+La interfaz web sigue pendiente.
 
 ## Tecnologías
 
@@ -68,6 +69,14 @@ incluso repetir el actual. La respuesta 200 contiene la tarea completa.
 Un UUID inexistente devuelve 404. Un UUID mal formado o un cuerpo inválido
 devuelve 422 sin modificar las tareas.
 
+## Eliminar una tarea
+
+En `/docs`, abre `DELETE /api/tasks/{id}` y usa el `id` devuelto al crear la tarea.
+La eliminación devuelve 204 con el cuerpo vacío. Un UUID válido que no existe
+o ya se eliminó devuelve 404. Un UUID malformado devuelve 422.
+Al consultar `GET /api/tasks`, la tarea eliminada ya no aparece y las demás
+conservan todos sus datos.
+
 ## Pruebas
 
 Ejecuta la suite desde la raíz del repositorio. Las pruebas usan un cliente
@@ -95,9 +104,9 @@ $files = @(
     'app/tasks/__init__.py', 'app/tasks/models.py',
     'app/tasks/store.py', 'app/tasks/dependencies.py',
     'app/tasks/router.py', 'app/tasks/create.py',
-    'app/tasks/list_tasks.py', 'app/tasks/update_status.py',
+    'app/tasks/list_tasks.py', 'app/tasks/update_status.py', 'app/tasks/delete.py',
     'tests/conftest.py', 'tests/test_health.py', 'tests/test_create_tasks.py',
-    'tests/test_list_tasks.py', 'tests/test_update_status.py'
+    'tests/test_list_tasks.py', 'tests/test_update_status.py', 'tests/test_delete_tasks.py'
 )
 $mounts = foreach ($file in $files) {
     '--mount'
