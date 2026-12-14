@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Gestor de tareas</title>
+  <link rel="stylesheet" href="/static/css/styles.css">
+  <script type="module" src="/static/js/app.js"></script>
+</head>
+<body>
+  <header>
+    <span aria-hidden="true">✓</span>
+    <div>
+      <h1>Gestor de tareas</h1>
+      <p>Organiza y consulta las tareas de tus proyectos.</p>
+    </div>
+  </header>
+  <main>
+    <div class="feedback">
+      <p role="status"></p>
+      <p role="alert"></p>
+      <button id="retry" hidden>Actualizar listado</button>
+    </div>
+    <form novalidate>
+      <h2>Nueva tarea</h2>
+      <label for="title">Título *</label>
+      <input id="title" name="title" required aria-describedby="title-error">
+      <small id="title-error" aria-live="polite"></small>
+      <label for="description">Descripción (opcional)</label>
+      <textarea id="description" name="description" rows="4"></textarea>
+      <label for="priority">Prioridad</label>
+      <select id="priority" name="priority">
+        <option value="baja">Baja</option>
+        <option value="media" selected>Media</option>
+        <option value="alta">Alta</option>
+      </select>
+      <p id="creation-warning" aria-live="polite"></p>
+      <button type="submit" aria-describedby="creation-warning" disabled>＋ Crear tarea</button>
+    </form>
+    <section aria-labelledby="heading">
+      <h2 id="heading">Mis tareas <span id="count"></span></h2>
+      <p id="empty" hidden>Todavía no hay tareas. Crea la primera para comenzar.</p>
+      <div id="tasks"></div>
+    </section>
+  </main>
+</body>
+</html>
