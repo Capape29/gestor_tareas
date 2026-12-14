@@ -1,8 +1,8 @@
 # Gestor de tareas
 
-Aplicación web para gestionar tareas de proyectos. La versión inicial permite
-comprobar la disponibilidad de la API mediante `GET /health`. La gestión de
-tareas y la interfaz web siguen pendientes.
+La API permite crear tareas con `POST /api/tasks` y comprobar la disponibilidad
+con `GET /health`. El listado, la actualización, la eliminación y la interfaz
+web siguen pendientes.
 
 ## Tecnologías
 
@@ -31,6 +31,23 @@ Abre [la comprobación de disponibilidad](http://127.0.0.1:8000/health).
 La respuesta esperada es HTTP 200 con el cuerpo `{"status":"ok"}`.
 Para detener el servidor, pulsa Ctrl+C.
 
+## Crear una tarea
+
+En `/docs`, abre `POST /api/tasks` y envía un cuerpo JSON como este.
+
+```json
+{"title": "Preparar informe", "description": "Revisar el borrador", "priority": "alta"}
+```
+
+Solo se exige `title`, que debe contener texto tras quitar los espacios
+exteriores. Si omites `description`, se guarda una cadena vacía. La prioridad
+admite `baja`, `media` (predeterminada) y `alta`.
+
+La respuesta 201 incluye los tres campos, un `id` UUID v4 y `status` con
+valor `pendiente`. Los datos inválidos y los campos adicionales, incluidos
+`id` y `status`, devuelven 422 sin alterar las tareas guardadas.
+Cada proceso guarda sus tareas en memoria y las pierde al reiniciarse.
+
 ## Pruebas
 
 Ejecuta la suite desde la raíz del repositorio. Las pruebas usan un cliente
@@ -55,7 +72,10 @@ repositorio.
 $files = @(
     'pyproject.toml', 'uv.lock', '.python-version',
     'app/__init__.py', 'app/main.py',
-    'tests/conftest.py', 'tests/test_health.py'
+    'app/tasks/__init__.py', 'app/tasks/models.py',
+    'app/tasks/store.py', 'app/tasks/dependencies.py',
+    'app/tasks/router.py', 'app/tasks/create.py',
+    'tests/conftest.py', 'tests/test_health.py', 'tests/test_create_tasks.py'
 )
 $mounts = foreach ($file in $files) {
     '--mount'
