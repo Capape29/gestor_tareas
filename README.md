@@ -1,8 +1,8 @@
 # Gestor de tareas
 
-La API permite crear tareas con `POST /api/tasks`, actualizar su estado con
-`PATCH /api/tasks/{id}` y comprobar la disponibilidad con `GET /health`.
-El listado, la eliminación y la interfaz web siguen pendientes.
+La API permite crear tareas con `POST /api/tasks`, listarlas con `GET /api/tasks`,
+actualizar su estado con `PATCH /api/tasks/{id}` y comprobar la disponibilidad
+con `GET /health`. La eliminación y la interfaz web siguen pendientes.
 
 ## Tecnologías
 
@@ -48,6 +48,12 @@ valor `pendiente`. Los datos inválidos y los campos adicionales, incluidos
 `id` y `status`, devuelven 422 sin alterar las tareas guardadas.
 Cada proceso guarda sus tareas en memoria y las pierde al reiniciarse.
 
+## Listar tareas
+
+En `/docs`, ejecuta `GET /api/tasks`. La respuesta HTTP 200 contiene una lista
+JSON con todas las tareas del proceso, cada una con `id`, `title`, `description`,
+`priority` y `status`. Si no hay tareas, devuelve `[]`.
+
 ## Actualizar el estado de una tarea
 
 En `/docs`, abre `PATCH /api/tasks/{id}`, introduce el UUID devuelto al crear
@@ -89,9 +95,9 @@ $files = @(
     'app/tasks/__init__.py', 'app/tasks/models.py',
     'app/tasks/store.py', 'app/tasks/dependencies.py',
     'app/tasks/router.py', 'app/tasks/create.py',
-    'app/tasks/update_status.py',
+    'app/tasks/list_tasks.py', 'app/tasks/update_status.py',
     'tests/conftest.py', 'tests/test_health.py', 'tests/test_create_tasks.py',
-    'tests/test_update_status.py'
+    'tests/test_list_tasks.py', 'tests/test_update_status.py'
 )
 $mounts = foreach ($file in $files) {
     '--mount'

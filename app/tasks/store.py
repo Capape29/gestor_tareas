@@ -25,6 +25,10 @@ class TaskStore:
             self._tasks[task_id] = task
             return task
 
+    def list_all(self) -> list[Task]:
+        with self._lock:
+            return list(self._tasks.values())
+
     def update_status(self, task_id: UUID, status: TaskStatus) -> Task | None:
         with self._lock:
             task = self._tasks.get(task_id)
