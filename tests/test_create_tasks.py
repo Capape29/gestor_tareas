@@ -28,6 +28,51 @@ def test_unserializable_input_returns_422(integration_client, task_store, payloa
     assert task_store._tasks == {existing.id: existing}
 
 
+@pytest.mark.parametrize(
+    "prefix, depth, location",
+    [
+        (b'{"title":', 970, ["body", "title"]),
+        (b'{"title":"A","extra":', 970, ["body", "extra"]),
+        (b"", 1200, ["body"]),
+    ],
+    ids=["title", "extra", "root"],
+)
+def test_deep_validation_error(integration_client, task_store, prefix, depth, location):
+    existing = task_store.create(TaskCreate(title="Existente"))
+    nested = b"[" * depth + b"0" + b"]" * depth
+    payload = prefix + nested + b"}" if prefix else nested
+
+    response = integration_client.post(
+        URL, content=payload, headers={"Content-Type": "application/json"}
+    )
+
+    assert task_store.list_all() == [existing]
+    assert response.status_code == 422
+    assert response.headers["content-type"].startswith("application/json")
+    error = response.json()["detail"][0]
+    assert error["loc"] == location
+    assert set(error) == {"type", "loc", "msg"}
+    assert error["type"] and error["msg"]
+
+
+@pytest.mark.parametrize("payload, code", [(b"\xff", 400), (b"{", 422)])
+def test_body_processing_errors(integration_client, task_store, payload, code):
+    existing = task_store.create(TaskCreate(title="Existente"))
+    response = integration_client.post(
+        URL, content=payload, headers={"Content-Type": "application/json"}
+    )
+
+    assert response.status_code == code
+    assert response.headers["content-type"].startswith("application/json")
+    detail = response.json()["detail"]
+    if code == 422:
+        assert detail[0]["type"] == "json_invalid"
+        assert "input" in detail[0]
+    else:
+        assert isinstance(detail, str) and detail
+    assert task_store.list_all() == [existing]
+
+
 def test_real_dependency_uses_application_store(integration_client, task_store):
     response = integration_client.post(URL, json={"title": "Integración"})
 

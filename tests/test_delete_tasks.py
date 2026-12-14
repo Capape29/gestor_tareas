@@ -1,4 +1,5 @@
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import contextmanager
 from threading import Barrier
 from uuid import UUID, uuid4
 
@@ -112,3 +113,64 @@ def test_concurrent_delete_succeeds_only_once(integration_client, task_store):
     assert statuses.count(204) == 1
     assert statuses.count(404) == workers - 1
     assert task_store.list_all() == []
+
+
+@pytest.mark.parametrize("exists", [True, False])
+def test_delete_holds_one_lock(task_store, monkeypatch, exists):
+    existing = task_store.create(TaskCreate(title="Existente"))
+    target = existing.id if exists else uuid4()
+    lock = task_store._lock
+    events = []
+
+    @contextmanager
+    def tracked_lock():
+        with lock:
+            events.append("enter")
+            try:
+                yield
+            finally:
+                events.append("exit")
+
+    class CheckedTasks(dict):
+        def pop(self, key, default=None):
+            assert lock.locked()
+            events.append(("pop", key))
+            return super().pop(key, default)
+
+    monkeypatch.setattr(task_store, "_tasks", CheckedTasks(task_store._tasks))
+    monkeypatch.setattr(task_store, "_lock", tracked_lock())
+    assert task_store.delete(target) is exists
+    assert events == ["enter", ("pop", target), "exit"]
+    assert not lock.locked()
+    assert task_store._tasks == ({} if exists else {existing.id: existing})
+
+
+def test_concurrent_patch_delete(integration_client, task_store):
+    client = integration_client
+    other = task_store.create(TaskCreate(title="Conservar"))
+    change = {"status": "completada"}
+    start = Barrier(2, timeout=10)
+
+    def request(method, path, **kwargs):
+        start.wait()
+        return client.request(method, path, **kwargs)
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        for index in range(10):
+            task = task_store.create(TaskCreate(title=f"Eliminar {index}"))
+            path = f"/api/tasks/{task.id}"
+            patch = pool.submit(request, "PATCH", path, json=change)
+            delete = pool.submit(request, "DELETE", path)
+            updated = patch.result(timeout=15)
+            deleted = delete.result(timeout=15)
+
+            assert deleted.status_code == 204
+            assert deleted.content == b""
+            assert updated.status_code in (200, 404)
+            if updated.status_code == 200:
+                assert updated.json() == {**task.model_dump(mode="json"), **change}
+            assert client.patch(path, json=change).status_code == 404
+            listing = client.get("/api/tasks")
+            assert listing.status_code == 200
+            assert listing.json() == [other.model_dump(mode="json")]
+            assert task_store.list_all() == [other]
