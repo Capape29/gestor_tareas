@@ -1,3 +1,5 @@
+from concurrent.futures import ThreadPoolExecutor
+from threading import Barrier
 from uuid import UUID, uuid4
 
 import pytest
@@ -59,3 +61,54 @@ def test_delete_invalid_uuid_returns_json(integration_client, task_store, invali
     assert response.headers["content-type"].startswith("application/json")
     assert response.json()["detail"][0]["loc"] == ["path", "id"]
     assert task_store._tasks == {existing.id: existing}
+
+
+def test_deleted_task_disappears_from_list(integration_client):
+    client = integration_client
+    tasks = []
+    for title, priority in [("A", "alta"), ("B", "media"), ("C", "baja")]:
+        data = {"title": title, "description": f"Tarea {title}", "priority": priority}
+        created = client.post("/api/tasks", json=data)
+        assert created.status_code == 201
+        tasks.append(created.json())
+
+    first, target, last = tasks
+    updated = client.patch(f"/api/tasks/{first['id']}", json={"status": "en progreso"})
+    assert updated.status_code == 200
+    first["status"] = "en progreso"
+    assert updated.json() == first
+
+    def assert_listing(expected):
+        response = client.get("/api/tasks")
+        assert response.status_code == 200
+        listing = response.json()
+        assert isinstance(listing, list)
+        assert sorted(listing, key=lambda task: task["title"]) == expected
+
+    assert_listing([first, target, last])
+    deleted = client.delete(f"/api/tasks/{target['id']}")
+    assert deleted.status_code == 204
+    assert deleted.content == b""
+    assert_listing([first, last])
+
+    for task in (first, last):
+        assert client.delete(f"/api/tasks/{task['id']}").status_code == 204
+    assert_listing([])
+
+
+def test_concurrent_delete_succeeds_only_once(integration_client, task_store):
+    task = task_store.create(TaskCreate(title="Eliminar una vez"))
+    workers = 8
+    start = Barrier(workers, timeout=10)
+
+    def delete_once():
+        start.wait()
+        return integration_client.delete(f"/api/tasks/{task.id}").status_code
+
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        requests = [pool.submit(delete_once) for _ in range(workers)]
+        statuses = [request.result() for request in requests]
+
+    assert statuses.count(204) == 1
+    assert statuses.count(404) == workers - 1
+    assert task_store.list_all() == []
