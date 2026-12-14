@@ -1,0 +1,61 @@
+from uuid import UUID, uuid4
+
+import pytest
+
+from app.tasks.models import TaskCreate
+
+
+def test_store_delete(task_store):
+    task = task_store.create(TaskCreate(title="Preparar borrador"))
+
+    assert task_store.delete(task.id) is True
+    assert task.id not in task_store._tasks
+    assert task_store.delete(task.id) is False
+
+
+def test_delete_preserves_other_tasks(client, task_store):
+    first = task_store.create(TaskCreate(title="Primera", description="Borrador"))
+    target = task_store.create(TaskCreate(title="Segunda"))
+    last = task_store.create(TaskCreate(title="Tercera", priority="alta"))
+
+    response = client.delete(f"/api/tasks/{target.id}")
+
+    assert response.status_code == 204
+    assert response.content == b""
+    assert task_store._tasks == {first.id: first, last.id: last}
+
+
+def test_delete_created_task_twice(integration_client, task_store):
+    created = integration_client.post("/api/tasks", json={"title": "Revisar informe"})
+    assert created.status_code == 201
+    url = f"/api/tasks/{created.json()['id']}"
+
+    assert integration_client.delete(url).status_code == 204
+    assert not task_store._tasks
+    response = integration_client.delete(url)
+    assert response.status_code == 404
+    assert response.json() == {"detail": "Tarea no encontrada"}
+    assert not task_store._tasks
+
+
+@pytest.mark.parametrize("missing_id", [uuid4(), UUID(int=0)])
+def test_delete_missing_task_preserves_store(client, task_store, missing_id):
+    existing = task_store.create(TaskCreate(title="Conservar"))
+
+    response = client.delete(f"/api/tasks/{missing_id}")
+
+    assert response.status_code == 404
+    assert response.json() == {"detail": "Tarea no encontrada"}
+    assert task_store._tasks == {existing.id: existing}
+
+
+@pytest.mark.parametrize("invalid_id", ["invalido", "123", "00000000-0000-0000-0000-00000000000z"])
+def test_delete_invalid_uuid_returns_json(integration_client, task_store, invalid_id):
+    existing = task_store.create(TaskCreate(title="Conservar"))
+
+    response = integration_client.delete(f"/api/tasks/{invalid_id}")
+
+    assert response.status_code == 422
+    assert response.headers["content-type"].startswith("application/json")
+    assert response.json()["detail"][0]["loc"] == ["path", "id"]
+    assert task_store._tasks == {existing.id: existing}

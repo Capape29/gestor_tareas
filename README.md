@@ -1,8 +1,8 @@
 # Gestor de tareas
 
-La API permite crear tareas con `POST /api/tasks` y comprobar la disponibilidad
-con `GET /health`. El listado, la actualización, la eliminación y la interfaz
-web siguen pendientes.
+La API permite crear tareas con `POST /api/tasks`, eliminarlas con
+`DELETE /api/tasks/{id}` y comprobar la disponibilidad con `GET /health`.
+El listado, la actualización y la interfaz web siguen pendientes.
 
 ## Tecnologías
 
@@ -48,6 +48,13 @@ valor `pendiente`. Los datos inválidos y los campos adicionales, incluidos
 `id` y `status`, devuelven 422 sin alterar las tareas guardadas.
 Cada proceso guarda sus tareas en memoria y las pierde al reiniciarse.
 
+## Eliminar una tarea
+
+En `/docs`, abre `DELETE /api/tasks/{id}` y usa el `id` devuelto al crear la tarea.
+La eliminación devuelve 204 con el cuerpo vacío. Un UUID válido que no existe
+o ya se eliminó devuelve 404. Un UUID malformado devuelve 422.
+La verificación del listado tras eliminar una tarea queda pendiente de RF-2.
+
 ## Pruebas
 
 Ejecuta la suite desde la raíz del repositorio. Las pruebas usan un cliente
@@ -75,7 +82,9 @@ $files = @(
     'app/tasks/__init__.py', 'app/tasks/models.py',
     'app/tasks/store.py', 'app/tasks/dependencies.py',
     'app/tasks/router.py', 'app/tasks/create.py',
-    'tests/conftest.py', 'tests/test_health.py', 'tests/test_create_tasks.py'
+    'app/tasks/delete.py',
+    'tests/conftest.py', 'tests/test_health.py', 'tests/test_create_tasks.py',
+    'tests/test_delete_tasks.py'
 )
 $mounts = foreach ($file in $files) {
     '--mount'

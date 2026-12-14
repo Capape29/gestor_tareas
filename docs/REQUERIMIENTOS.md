@@ -51,6 +51,16 @@ gestionar tareas de proyectos.
   - CA1: DELETE /api/tasks/{id} devuelve 204.
   - CA2: Un identificador inexistente devuelve 404.
   - CA3: La tarea eliminada desaparece del listado.
+  - CA4: Una eliminación satisfactoria devuelve un cuerpo vacío.
+  - CA5: Un identificador con formato UUID inválido devuelve 422.
+  - CA6: La eliminación conserva intactas las demás tareas.
+  - CA7: Una eliminación fallida no modifica las tareas almacenadas.
+
+  **Prueba de integración pendiente de CA3 con RF-2.** Crear A, B y C en el mismo
+  cliente y comprobar que `GET /api/tasks` devuelve 200 y las tres tareas.
+  Eliminar B mediante `DELETE /api/tasks/{id}` y verificar el 204. Repetir el
+  GET y comprobar que devuelve 200 y solo A y C, con todos sus campos intactos.
+  Eliminar las dos restantes y comprobar que el GET devuelve 200 y `[]`.
 
 - [ ] **RF-5 · Interfaz web**
   - CA1: La aplicación muestra las tareas registradas.

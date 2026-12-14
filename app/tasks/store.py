@@ -24,3 +24,7 @@ class TaskStore:
             )
             self._tasks[task_id] = task
             return task
+
+    def delete(self, task_id: UUID) -> bool:
+        with self._lock:
+            return self._tasks.pop(task_id, None) is not None
