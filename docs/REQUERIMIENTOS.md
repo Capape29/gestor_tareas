@@ -34,12 +34,12 @@ gestionar tareas de proyectos.
   - CA12: La respuesta 201 contiene la tarea completa con id, title, description, priority y status.
   - CA13: Una petición válida almacena la tarea en memoria. Una petición inválida no modifica los datos almacenados.
 
-## Pendientes
-
-- [ ] **RF-2 · Listar tareas**
+- [x] **RF-2 · Listar tareas**
   - CA1: GET /api/tasks devuelve 200.
   - CA2: Devuelve todas las tareas registradas.
   - CA3: Si no existen tareas, devuelve una lista vacía.
+
+## Pendientes
 
 - [ ] **RF-3 · Actualizar estado de una tarea**
   - CA1: PATCH /api/tasks/{id} permite cambiar el estado.
